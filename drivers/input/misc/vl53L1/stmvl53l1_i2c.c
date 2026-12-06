@@ -16,6 +16,7 @@
 #include "stmvl53l1.h"
 #include "stmvl53l1-i2c.h"
 #include <linux/i2c.h>
+#include <linux/slab.h>
 
 static inline void st_gettimeofday(struct timeval *tv)
 {
@@ -100,7 +101,7 @@ static uint32_t tv_elapsed_ms(struct timeval *tv)
 static int cci_write(struct stmvl53l1_data *dev, int index,
 		uint8_t *data, uint16_t len)
 {
-	uint8_t buffer[STMVL53L1_MAX_CCI_XFER_SZ + 2];
+	uint8_t *buffer;
 	struct i2c_msg msg;
 	struct i2c_data *i2c_client_obj = (struct i2c_data *)dev->client_object;
 	struct i2c_client *client = (struct i2c_client *)i2c_client_obj->client;
@@ -111,6 +112,11 @@ static int cci_write(struct stmvl53l1_data *dev, int index,
 		vl53l1_errmsg("invalid len %d\n", len);
 		return -1;
 	}
+
+	buffer = kmalloc(len + 2, GFP_KERNEL);
+	if (!buffer)
+		return -ENOMEM;
+
 	cci_access_start();
 	/* build up little endian index in buffer */
 	buffer[0] = (index >> 8) & 0xFF;
@@ -129,13 +135,16 @@ static int cci_write(struct stmvl53l1_data *dev, int index,
 				rc, index, len);
 	}
 	cci_access_over("rd status %d long %d ", rc != 1, len);
+
+	kfree(buffer);
+
 	return rc != 1;
 }
 
 static int cci_read(struct stmvl53l1_data *dev, int index,
 		uint8_t *data, uint16_t len)
 {
-	uint8_t buffer[2];
+	uint8_t *buffer;
 	struct i2c_msg msg[2];
 	struct i2c_data *i2c_client_obj = (struct i2c_data *)dev->client_object;
 	struct i2c_client *client = (struct i2c_client *)i2c_client_obj->client;
@@ -146,6 +155,11 @@ static int cci_read(struct stmvl53l1_data *dev, int index,
 		vl53l1_errmsg("invalid len %d\n", len);
 		return -1;
 	}
+
+	buffer = kmalloc(len + 2, GFP_KERNEL);
+	if (!buffer)
+		return -ENOMEM;
+
 	cci_access_start();
 
 	/* build up little endian index in buffer */
@@ -159,16 +173,21 @@ static int cci_read(struct stmvl53l1_data *dev, int index,
 	/* read part of the i2c transaction */
 	msg[1].addr = client->addr;
 	msg[1].flags = I2C_M_RD | client->flags;
-	msg[1].buf = data;
+	msg[1].buf = buffer + 2;
 	msg[1].len = len;
 
 	rc = i2c_transfer(client->adapter, msg, 2);
 	if (rc != 2) {
 		pr_err("%s: i2c_transfer :%d, @%x index 0x%x len %d\n",
 				__func__, rc, client->addr, index, len);
-
+	} else {
+		memcpy(data, buffer + 2, len);
 	}
+
 	cci_access_over(" wr len %d status %d", rc != 2, len);
+
+	kfree(buffer);
+
 	return rc != 2;
 }
 

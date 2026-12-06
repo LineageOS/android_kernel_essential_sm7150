@@ -702,7 +702,7 @@ int stmvl53l1_power_down_i2c(void *i2c_object)
 static int handle_i2c_address_device_change_lock(struct i2c_data *data)
 {
 	struct i2c_client *client = (struct i2c_client *) data->client;
-	uint8_t buffer[3];
+	uint8_t *buffer;
 	struct i2c_msg msg;
 	int rc = 0;
 
@@ -711,6 +711,10 @@ static int handle_i2c_address_device_change_lock(struct i2c_data *data)
 	/* no i2c-access must occur before fw boot time */
 	usleep_range(VL53L1_FIRMWARE_BOOT_TIME_US,
 		VL53L1_FIRMWARE_BOOT_TIME_US + 1);
+
+	buffer = kmalloc(3, GFP_KERNEL);
+	if (!buffer)
+		return -ENOMEM;
 
 	/* manually send message to update i2c address */
 	buffer[0] = (VL53L1_I2C_SLAVE__DEVICE_ADDRESS >> 8) & 0xFF;
@@ -725,6 +729,8 @@ static int handle_i2c_address_device_change_lock(struct i2c_data *data)
 		vl53l1_errmsg("Fail to change i2c address to 0x%02x",
 			client->addr);
 	}
+
+	kfree(buffer);
 
 	return rc;
 }
