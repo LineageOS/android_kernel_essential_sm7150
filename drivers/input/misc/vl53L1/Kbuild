@@ -5,8 +5,6 @@
 ccflags-y	+= -I$(srctree)/drivers/input/misc/vl53L1/inc
 ccflags-y	+= -I$(srctree)/drivers/input/misc/vl53L1/protected/inc
 
-ccflags-y	+= -DVL53L1_FULL_KERNEL
-
 # define this environment variable if you want to compile driver for an old
 # kernel
 ifdef OLD_NETLINK_API
@@ -20,6 +18,7 @@ endif
 
 obj-$(CONFIG_STMVL53L1)	+= stmvl53l1.o
 stmvl53l1-objs		:= stmvl53l1_module.o stmvl53l1_module-i2c.o
+stmvl53l1-objs		+= stmvl53l1_ipp_nl.o
 
 stmvl53l1-objs		+= vl53l1_platform_ipp.o
 stmvl53l1-objs		+= protected/src/vl53l1_hist_funcs.o
