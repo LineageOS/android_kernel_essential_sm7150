@@ -99,6 +99,9 @@ struct i2c_data {
 	struct msgtctrl_t {
 		unsigned unhandled_irq_vec:1;
 	} msg_flag;
+
+	/* DMA-safe buffer */
+	u8 addr_buf[3] __aligned(ARCH_DMA_MINALIGN);
 };
 
 int stmvl53l1_init_i2c(void);

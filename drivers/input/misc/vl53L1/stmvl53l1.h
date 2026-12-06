@@ -291,6 +291,10 @@ struct stmvl53l1_data {
 	uint32_t auto_pollingTimeInMs;
 	VL53L1_DetectionConfig_t auto_config;
 
+	/* DMA-safe I2C bounce buffers */
+	u8 cci_tx[STMVL53L1_MAX_CCI_XFER_SZ + 2] __aligned(ARCH_DMA_MINALIGN);
+	u8 cci_rx[STMVL53L1_MAX_CCI_XFER_SZ]     __aligned(ARCH_DMA_MINALIGN);
+
 	/* Debug */
 #ifndef VL53L1_FULL_KERNEL
 	struct ipp_data_t ipp;

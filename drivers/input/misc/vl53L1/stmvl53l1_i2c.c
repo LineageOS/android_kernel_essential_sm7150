@@ -100,7 +100,7 @@ static uint32_t tv_elapsed_ms(struct timeval *tv)
 static int cci_write(struct stmvl53l1_data *dev, int index,
 		uint8_t *data, uint16_t len)
 {
-	uint8_t buffer[STMVL53L1_MAX_CCI_XFER_SZ + 2];
+	uint8_t *buffer = dev->cci_tx;
 	struct i2c_msg msg;
 	struct i2c_data *i2c_client_obj = (struct i2c_data *)dev->client_object;
 	struct i2c_client *client = (struct i2c_client *)i2c_client_obj->client;
@@ -135,7 +135,7 @@ static int cci_write(struct stmvl53l1_data *dev, int index,
 static int cci_read(struct stmvl53l1_data *dev, int index,
 		uint8_t *data, uint16_t len)
 {
-	uint8_t buffer[2];
+	uint8_t *buffer = dev->cci_tx;
 	struct i2c_msg msg[2];
 	struct i2c_data *i2c_client_obj = (struct i2c_data *)dev->client_object;
 	struct i2c_client *client = (struct i2c_client *)i2c_client_obj->client;
@@ -159,15 +159,17 @@ static int cci_read(struct stmvl53l1_data *dev, int index,
 	/* read part of the i2c transaction */
 	msg[1].addr = client->addr;
 	msg[1].flags = I2C_M_RD | client->flags;
-	msg[1].buf = data;
+	msg[1].buf = dev->cci_rx;
 	msg[1].len = len;
 
 	rc = i2c_transfer(client->adapter, msg, 2);
 	if (rc != 2) {
 		pr_err("%s: i2c_transfer :%d, @%x index 0x%x len %d\n",
 				__func__, rc, client->addr, index, len);
-
+	} else {
+		memcpy(data, dev->cci_rx, len);
 	}
+
 	cci_access_over(" wr len %d status %d", rc != 2, len);
 	return rc != 2;
 }

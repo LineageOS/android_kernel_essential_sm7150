@@ -702,7 +702,7 @@ int stmvl53l1_power_down_i2c(void *i2c_object)
 static int handle_i2c_address_device_change_lock(struct i2c_data *data)
 {
 	struct i2c_client *client = (struct i2c_client *) data->client;
-	uint8_t buffer[3];
+	uint8_t *buffer = data->addr_buf;
 	struct i2c_msg msg;
 	int rc = 0;
 
